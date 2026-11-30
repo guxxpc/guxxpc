@@ -1,0 +1,1593 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PROJETO FLUENCE DTM AWD — DOSSIÊ DE ENGENHARIA & TELEMETRIA (ETAPAS 01 A 08)</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            carbon: '#0b0e14',
+            panel: '#131822',
+            panelBorder: '#232b3a',
+            boschRed: '#e11d48',
+            telemetryCyan: '#06b6d4',
+            amberAlert: '#f59e0b',
+            racingGreen: '#10b981',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #0b0e14;
+      color: #e5e7eb;
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(225, 29, 72, 0.07), transparent 36%),
+        radial-gradient(circle at 88% 92%, rgba(6, 182, 212, 0.06), transparent 36%);
+    }
+
+    /* Sliders customizados estilo painel de telemetria */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 9999px;
+      background: #1b2230;
+      border: 1px solid #232b3a;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -6px;
+      background-color: #06b6d4;
+      height: 20px;
+      width: 20px;
+      border-radius: 9999px;
+      border: 2px solid #0b0e14;
+      box-shadow: 0 0 12px rgba(6, 182, 212, 0.65);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    /* Scrollbar discreta nas abas mobile */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Animação suave de entrada das abas */
+    .tab-panel {
+      animation: fadeSlide 0.22s ease-out;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Estado ativo dos nós do diagrama CAN */
+    .can-node.selected {
+      border-color: #06b6d4;
+      background-color: rgba(6, 182, 212, 0.12);
+      box-shadow: 0 0 16px rgba(6, 182, 212, 0.22);
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans antialiased selection:bg-boschRed selection:text-white pb-14">
+
+  <!-- CABEÇALHO DE TELEMETRIA -->
+  <header class="border-b border-panelBorder bg-[#0d1119]/95 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="flex items-start sm:items-center gap-3.5">
+          <div class="w-2.5 h-12 bg-boschRed rounded-full shrink-0 shadow-[0_0_16px_rgba(225,29,72,0.65)]"></div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2 text-xs font-mono uppercase tracking-widest text-telemetryCyan">
+              <span>BOSCH RACECON // WINDARAB TELEMETRY</span>
+              <span class="hidden sm:inline text-gray-600">|</span>
+              <span class="hidden sm:inline text-gray-400">ENDURANCE BRASIL — FORÇA LIVRE / P2</span>
+            </div>
+            <h1 class="text-base sm:text-xl lg:text-2xl font-extrabold tracking-tight text-white mt-0.5">
+              PROJETO FLUENCE DTM AWD — DOSSIÊ DE ENGENHARIA &amp; TELEMETRIA (ETAPAS 01 A 08)
+            </h1>
+          </div>
+        </div>
+
+        <!-- Badge de Status Principal -->
+        <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+          <span class="px-3 py-1.5 rounded-lg bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 font-bold flex items-center gap-2 shadow-[0_0_15px_rgba(16,185,129,0.18)]">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            ETAPA 08 CONCLUÍDA • SHAKEDOWN APROVADO
+          </span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+
+    <!-- 4 KPIs PRINCIPAIS NO TOPO -->
+    <section aria-label="Indicadores Principais Consolidados" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- KPI 1: Potência Alvo -->
+      <div class="bg-panel border border-panelBorder hover:border-boschRed/50 transition rounded-xl p-5 relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-20 h-20 bg-boschRed/10 rounded-bl-full pointer-events-none"></div>
+        <p class="text-xs font-mono uppercase tracking-wider text-gray-400">1. Potência Alvo (Endurance)</p>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span class="text-2xl sm:text-3xl font-mono font-bold text-white">560 cv</span>
+          <span class="text-xs sm:text-sm font-mono font-semibold text-boschRed">62 kgfm @ 1,55 bar</span>
+        </div>
+        <p class="mt-2 text-xs text-gray-400 font-mono">
+          EA855 Evo 2.5 TFSI | BMEP <span class="text-gray-200">26,5 bar</span>
+        </p>
+      </div>
+
+      <!-- KPI 2: Peso Ordem de Corrida -->
+      <div class="bg-panel border border-panelBorder hover:border-telemetryCyan/50 transition rounded-xl p-5 relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-20 h-20 bg-telemetryCyan/10 rounded-bl-full pointer-events-none"></div>
+        <p class="text-xs font-mono uppercase tracking-wider text-gray-400">2. Peso Ordem de Corrida</p>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span class="text-2xl sm:text-3xl font-mono font-bold text-telemetryCyan">1.241 kg</span>
+          <span class="text-xs font-mono font-semibold text-gray-300">52% D / 48% T</span>
+        </div>
+        <p class="mt-2 text-xs text-gray-400 font-mono">
+          Já inclui <span class="text-emerald-400">+11 kg</span> Chargecooler Ar-Água
+        </p>
+      </div>
+
+      <!-- KPI 3: Relação Peso/Potência -->
+      <div class="bg-panel border border-panelBorder hover:border-amberAlert/50 transition rounded-xl p-5 relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-20 h-20 bg-amberAlert/10 rounded-bl-full pointer-events-none"></div>
+        <p class="text-xs font-mono uppercase tracking-wider text-gray-400">3. Relação Peso / Potência</p>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span class="text-2xl sm:text-3xl font-mono font-bold text-amberAlert">2,21</span>
+          <span class="text-sm font-mono text-gray-300">kg/cv</span>
+        </div>
+        <p class="mt-2 text-xs text-gray-400 font-mono">
+          Superior ao Porsche GT3 Cup (~2,46 kg/cv)
+        </p>
+      </div>
+
+      <!-- KPI 4: Orçamento Consolidado -->
+      <div class="bg-panel border border-panelBorder hover:border-emerald-500/50 transition rounded-xl p-5 relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-20 h-20 bg-emerald-500/10 rounded-bl-full pointer-events-none"></div>
+        <p class="text-xs font-mono uppercase tracking-wider text-gray-400">4. Orçamento Consolidado (01–08)</p>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span class="text-2xl sm:text-3xl font-mono font-bold text-white">R$ 588.000</span>
+        </div>
+        <p class="mt-2 text-xs text-gray-400 font-mono">
+          Inclui Bosch MS6.4, ABS M5, PDM &amp; MIL-SPEC
+        </p>
+      </div>
+    </section>
+
+    <!-- NAVEGAÇÃO POR ABAS -->
+    <nav aria-label="Navegação de Seções" class="border-b border-panelBorder flex overflow-x-auto no-scrollbar gap-2">
+      <button type="button" data-tab="tab-competitividade" class="tab-btn active px-4 py-3 text-sm font-semibold rounded-t-xl border-b-2 border-boschRed bg-panel text-white whitespace-nowrap transition flex items-center gap-2">
+        <span class="font-mono text-xs text-boschRed">01</span>
+        Competitividade &amp; Pista
+      </button>
+      <button type="button" data-tab="tab-motor-aero-can" class="tab-btn px-4 py-3 text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-gray-400 hover:text-gray-200 hover:bg-panel/50 whitespace-nowrap transition flex items-center gap-2">
+        <span class="font-mono text-xs text-telemetryCyan">02</span>
+        Motor, Aero &amp; Arquitetura Bosch CAN
+      </button>
+      <button type="button" data-tab="tab-orcamento-stint" class="tab-btn px-4 py-3 text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-gray-400 hover:text-gray-200 hover:bg-panel/50 whitespace-nowrap transition flex items-center gap-2">
+        <span class="font-mono text-xs text-amberAlert">03</span>
+        Orçamento &amp; Simulador de Stint
+      </button>
+      <button type="button" data-tab="tab-caderno-diagnosticos" class="tab-btn px-4 py-3 text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-gray-400 hover:text-gray-200 hover:bg-panel/50 whitespace-nowrap transition flex items-center gap-2">
+        <span class="font-mono text-xs text-emerald-400">04</span>
+        Caderno Técnico (01–08) &amp; Diagnósticos
+      </button>
+    </nav>
+
+    <!-- ===================================================================== -->
+    <!-- ABA 1: COMPETITIVIDADE & PISTA                                        -->
+    <!-- ===================================================================== -->
+    <section id="tab-competitividade" class="tab-panel space-y-6">
+      <!-- Barra de Controle de Condição de Pista -->
+      <div class="bg-panel border border-panelBorder rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <span class="text-xs font-mono uppercase tracking-wider text-telemetryCyan block">TELEMETRIA DE CONDIÇÃO DE ASFALTO — INTERLAGOS (4.309 M)</span>
+          <p class="text-sm text-gray-300 mt-0.5">
+            Alterne a condição climática para recalcular os tempos de volta estimados, paradas de box e vantagem do sistema AWD + Cake Tins.
+          </p>
+        </div>
+
+        <div class="inline-flex rounded-xl bg-[#0b0e14] p-1 border border-panelBorder shrink-0">
+          <button type="button" id="btnTrackDry" class="px-4 py-2 rounded-lg text-xs font-mono font-bold transition bg-amberAlert text-carbon shadow">
+            ☀️ Pista Seca (32°C)
+          </button>
+          <button type="button" id="btnTrackWet" class="px-4 py-2 rounded-lg text-xs font-mono font-bold transition text-gray-400 hover:text-white">
+            🌧️ Chuva Pesada (Pista Molhada)
+          </button>
+        </div>
+      </div>
+
+      <!-- Cards de Tempo de Volta Dinâmicos -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono">
+        <div class="bg-panel border border-telemetryCyan/50 rounded-xl p-4">
+          <div class="flex items-center justify-between text-xs text-telemetryCyan">
+            <span>NOSSO CARRO // FLUENCE DTM AWD</span>
+            <span id="fluenceDeltaBadge" class="px-2 py-0.5 rounded bg-telemetryCyan/15 font-bold">+1,1s vs GT3</span>
+          </div>
+          <div class="mt-2 flex items-baseline justify-between">
+            <span id="fluenceLapTime" class="text-2xl sm:text-3xl font-bold text-white">1:33.1</span>
+            <span id="fluencePitsLabel" class="text-xs text-gray-400">3 Pit-Stops (4h)</span>
+          </div>
+          <p id="fluenceSubNote" class="text-[11px] text-gray-400 mt-2">
+            Slick 285/650 R18 | DRS ativo nas retas (268 km/h)
+          </p>
+        </div>
+
+        <div class="bg-panel border border-panelBorder rounded-xl p-4">
+          <div class="flex items-center justify-between text-xs text-boschRed">
+            <span>REFERÊNCIA // PORSCHE 992 GT3 CUP</span>
+            <span class="px-2 py-0.5 rounded bg-boschRed/15 font-bold">RWD 510 CV</span>
+          </div>
+          <div class="mt-2 flex items-baseline justify-between">
+            <span id="gt3LapTime" class="text-2xl sm:text-3xl font-bold text-white">1:32.0</span>
+            <span id="gt3PitsLabel" class="text-xs text-gray-400">3 Pit-Stops (4h)</span>
+          </div>
+          <p id="gt3SubNote" class="text-[11px] text-gray-400 mt-2">
+            Downforce FIA homologado leva vantagem no miolo rápido seco
+          </p>
+        </div>
+
+        <div class="bg-panel border border-panelBorder rounded-xl p-4">
+          <div class="flex items-center justify-between text-xs text-amberAlert">
+            <span>PROTOTYPE // LMP2 (ORECA 07)</span>
+            <span class="px-2 py-0.5 rounded bg-amberAlert/15 font-bold">930 KG / 600 CV</span>
+          </div>
+          <div class="mt-2 flex items-baseline justify-between">
+            <span id="lmp2LapTime" class="text-2xl sm:text-3xl font-bold text-white">1:24.5</span>
+            <span id="lmp2PitsLabel" class="text-xs text-gray-400">4 Pit-Stops (4h)</span>
+          </div>
+          <p id="lmp2SubNote" class="text-[11px] text-gray-400 mt-2">
+            Monocoque carbono com ~1.900 kg de downforce (outra classe)
+          </p>
+        </div>
+      </div>
+
+      <!-- Gráficos Radar + Barras -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Gráfico Radar (5 cols) -->
+        <div class="lg:col-span-5 bg-panel border border-panelBorder rounded-xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-bold text-white">Radar Multicritério de Performance</h2>
+              <span class="text-xs font-mono px-2 py-0.5 rounded bg-[#0b0e14] border border-panelBorder text-telemetryCyan">ESCALA 0–100</span>
+            </div>
+            <p class="text-xs text-gray-400 mt-1">
+              Fluence DTM AWD vs. Porsche 992 GT3 Cup vs. Protótipo LMP2.
+            </p>
+          </div>
+
+          <div class="relative h-72 sm:h-80 w-full my-4">
+            <canvas id="radarChart"></canvas>
+          </div>
+
+          <div class="text-xs font-mono text-gray-400 border-t border-panelBorder pt-3 flex justify-between">
+            <span>Vantagem Crítica: <strong class="text-telemetryCyan">Saída de Curva &amp; Chuva</strong></span>
+            <span>Stint: <strong class="text-emerald-400">62 min</strong></span>
+          </div>
+        </div>
+
+        <!-- Gráfico de Barras Tempo de Volta & Pit-Stops (7 cols) -->
+        <div class="lg:col-span-7 bg-panel border border-panelBorder rounded-xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-base font-bold text-white">Ritmo por Volta &amp; Paradas em 4h de Endurance</h2>
+              <span id="barChartWeatherBadge" class="text-xs font-mono px-2.5 py-0.5 rounded bg-amberAlert/15 border border-amberAlert/40 text-amberAlert">
+                CONDIÇÃO: PISTA SECA (32°C)
+              </span>
+            </div>
+            <p class="text-xs text-gray-400 mt-1">
+              Comparativo direto de tempo médio de volta (segundos) e número total de pit-stops obrigatórios em 240 minutos.
+            </p>
+          </div>
+
+          <div class="relative h-72 sm:h-80 w-full my-4">
+            <canvas id="lapBarChart"></canvas>
+          </div>
+
+          <!-- Comentário Técnico Dinâmico -->
+          <div id="trackCommentaryBox" class="rounded-xl bg-[#0b0e14] border-l-4 border-amberAlert p-4 space-y-1.5">
+            <div class="text-xs font-mono font-bold uppercase text-amberAlert" id="trackCommentaryTitle">
+              ANÁLISE DE ENGENHARIA // PISTA SECA (32°C)
+            </div>
+            <p class="text-xs sm:text-sm text-gray-300 leading-relaxed" id="trackCommentaryBody">
+              No seco, o Porsche 992 GT3 Cup vira <strong class="text-white">1:32.0</strong> contra <strong class="text-telemetryCyan">1:33.1</strong> do nosso Fluence DTM AWD porque o pacote aerodinâmico homologado FIA gera mais carga nas curvas de alta (Café e Laranjinha). Porém, compensamos nas saídas do Laranja, Pinheirinho e Bico de Pato com tração AWD + Chargecooler Ar-Água, e empatamos em estratégia fazendo <strong class="text-emerald-400">apenas 3 pit-stops</strong> em 4 horas graças ao tanque FIA de 100L + DRS.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ABA 2: MOTOR, AERO & ARQUITETURA BOSCH CAN                            -->
+    <!-- ===================================================================== -->
+    <section id="tab-motor-aero-can" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Gráfico Motor + Injeção Dupla GDI/PFI -->
+        <div class="bg-panel border border-panelBorder rounded-xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-base font-bold text-white">Audi 2.5 TFSI (EA855 Evo) &amp; Divisão GDI / PFI</h2>
+              <span class="text-xs font-mono px-2 py-0.5 rounded bg-boschRed/15 border border-boschRed/40 text-boschRed">BOSCH MS6.4 DUAL-INJECTION</span>
+            </div>
+            <p class="text-xs text-gray-400 mt-1">
+              Potência (cv), Torque (kgfm) e transição progressiva entre Injeção Direta (GDI) e Duto (PFI) a partir de 4.200 rpm.
+            </p>
+          </div>
+
+          <div class="relative h-72 sm:h-80 w-full my-4">
+            <canvas id="engineDualChart"></canvas>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 pt-3 border-t border-panelBorder text-xs font-mono">
+            <div class="p-2.5 rounded-lg bg-[#0b0e14]">
+              <span class="block text-gray-400">&lt; 4.200 RPM</span>
+              <span class="text-emerald-400 font-bold">100% GDI (Economia)</span>
+            </div>
+            <div class="p-2.5 rounded-lg bg-[#0b0e14]">
+              <span class="block text-gray-400">ALTA CARGA</span>
+              <span class="text-telemetryCyan font-bold">40% GDI / 60% PFI</span>
+            </div>
+            <div class="p-2.5 rounded-lg bg-[#0b0e14]">
+              <span class="block text-gray-400">PICO ENDURANCE</span>
+              <span class="text-boschRed font-bold">560 cv / 62 kgfm</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Gráfico Aerodinâmica + Toggle DRS -->
+        <div class="bg-panel border border-panelBorder rounded-xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-base font-bold text-white">Aerodinâmica Spec Endurance (100–270 km/h)</h2>
+              <button type="button" id="btnToggleDrs" class="text-xs font-mono font-bold px-3 py-1.5 rounded-lg bg-amberAlert text-carbon transition hover:brightness-110">
+                DRS FECHADO (Curva/Freada)
+              </button>
+            </div>
+            <p class="text-xs text-gray-400 mt-1">
+              Alterne o estado do atuador pneumático/elétrico *Fail-Safe* comandado pela Bosch MS6.4 acima de 160 km/h.
+            </p>
+          </div>
+
+          <div class="relative h-72 sm:h-80 w-full my-4">
+            <canvas id="aeroDrsChart"></canvas>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 pt-3 border-t border-panelBorder text-xs font-mono">
+            <div class="p-2.5 rounded-lg bg-[#0b0e14]">
+              <span class="block text-gray-400">DOWNFORCE @ 250</span>
+              <span id="aeroDfReadout" class="text-amberAlert font-bold text-sm">440 kg</span>
+            </div>
+            <div class="p-2.5 rounded-lg bg-[#0b0e14]">
+              <span class="block text-gray-400">ARRASTO @ 250</span>
+              <span id="aeroDragReadout" class="text-boschRed font-bold text-sm">185 kg</span>
+            </div>
+            <div class="p-2.5 rounded-lg bg-[#0b0e14]">
+              <span class="block text-gray-400">VEL. FINAL RETA</span>
+              <span id="aeroVmaxReadout" class="text-white font-bold text-sm">254 km/h</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DIAGRAMA INTERATIVO DE ARQUITETURA ELETRÔNICA BOSCH & REDE CAN -->
+      <div class="bg-panel border border-panelBorder rounded-xl p-5 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-panelBorder pb-4">
+          <div>
+            <span class="text-xs font-mono uppercase tracking-wider text-boschRed font-bold">TOPOLOGIA MIL-SPEC // TEFZEL + RAYCHEM DR-25 + DEUTSCH AS 66P</span>
+            <h2 class="text-lg font-bold text-white mt-0.5">Diagrama Interativo da Rede CAN &amp; Ecossistema Bosch Motorsport</h2>
+          </div>
+          <span class="text-xs font-mono px-3 py-1 rounded-lg bg-[#0b0e14] border border-panelBorder text-telemetryCyan">
+            👆 Clique em qualquer módulo para inspecionar pinagem e taxa CAN
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Mapa Visual da Rede (8 cols) -->
+          <div class="lg:col-span-8 space-y-4">
+            <!-- Nó Central: Bosch MS6.4 -->
+            <div class="flex justify-center">
+              <button type="button" data-node="ms64" class="can-node selected w-full sm:w-96 p-4 rounded-xl bg-[#0b0e14] border-2 border-boschRed text-left transition cursor-pointer">
+                <div class="flex items-center justify-between text-xs font-mono">
+                  <span class="text-boschRed font-bold">CÉREBRO CENTRAL // ECU</span>
+                  <span class="px-2 py-0.5 rounded bg-boschRed/20 text-boschRed">MASTER</span>
+                </div>
+                <div class="text-base font-bold text-white mt-1">Bosch Motorsport MS6.4</div>
+                <p class="text-xs text-gray-400 font-mono mt-1">
+                  GDI + PFI | Controle Haldex PWM | Anti-Lag | DRS Fail-Safe
+                </p>
+              </button>
+            </div>
+
+            <!-- Barramentos CAN 1 e CAN 2 lado a lado -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <!-- Barramento CAN 1 Crítico -->
+              <div class="rounded-xl bg-[#0b0e14]/80 border border-telemetryCyan/40 p-4 space-y-3">
+                <div class="flex items-center justify-between border-b border-panelBorder pb-2">
+                  <span class="text-xs font-mono font-bold text-telemetryCyan">BARRAMENTO CAN 1 — CRÍTICO</span>
+                  <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-telemetryCyan/15 text-telemetryCyan">1 Mbps (60Ω)</span>
+                </div>
+
+                <div class="space-y-2">
+                  <button type="button" data-node="absm5" class="can-node w-full p-3 rounded-lg bg-panel border border-panelBorder hover:border-telemetryCyan/60 text-left transition">
+                    <div class="flex justify-between text-xs font-mono">
+                      <span class="font-bold text-white">Bosch ABS M5</span>
+                      <span class="text-telemetryCyan">100 Hz</span>
+                    </div>
+                    <p class="text-[11px] text-gray-400 mt-0.5">12 mapas de pista + Giroscópio G-Lateral/Longitudinal</p>
+                  </button>
+
+                  <button type="button" data-node="haldex" class="can-node w-full p-3 rounded-lg bg-panel border border-panelBorder hover:border-telemetryCyan/60 text-left transition">
+                    <div class="flex justify-between text-xs font-mono">
+                      <span class="font-bold text-white">Acoplamento Haldex Gen 5 + SAS</span>
+                      <span class="text-telemetryCyan">PWM 250 Hz</span>
+                    </div>
+                    <p class="text-[11px] text-gray-400 mt-0.5">Vetorização central AWD + Sensor Ângulo de Volante</p>
+                  </button>
+
+                  <button type="button" data-node="ddudash" class="can-node w-full p-3 rounded-lg bg-panel border border-panelBorder hover:border-telemetryCyan/60 text-left transition">
+                    <div class="flex justify-between text-xs font-mono">
+                      <span class="font-bold text-white">Painel / Logger Bosch DDU 10</span>
+                      <span class="text-telemetryCyan">4 GB Log</span>
+                    </div>
+                    <p class="text-[11px] text-gray-400 mt-0.5">Display colorido do piloto + Shift-lights + Alarmes</p>
+                  </button>
+
+                  <button type="button" data-node="boschpdm" class="can-node w-full p-3 rounded-lg bg-panel border border-panelBorder hover:border-telemetryCyan/60 text-left transition">
+                    <div class="flex justify-between text-xs font-mono">
+                      <span class="font-bold text-white">Bosch PDM Solid-State</span>
+                      <span class="text-telemetryCyan">MOSFET</span>
+                    </div>
+                    <p class="text-[11px] text-gray-400 mt-0.5">Zero fusíveis/relés | Telemetria de corrente (A) por canal</p>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Barramento CAN 2 Periféricos -->
+              <div class="rounded-xl bg-[#0b0e14]/80 border border-amberAlert/40 p-4 space-y-3">
+                <div class="flex items-center justify-between border-b border-panelBorder pb-2">
+                  <span class="text-xs font-mono font-bold text-amberAlert">BARRAMENTO CAN 2 — PERIFÉRICOS</span>
+                  <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-amberAlert/15 text-amberAlert">500 kbps</span>
+                </div>
+
+                <!-- Indicador dos dois resistores de 120Ω -->
+                <div class="px-3 py-1.5 rounded-lg bg-emerald-950/60 border border-emerald-500/40 flex items-center justify-between text-[11px] font-mono text-emerald-300">
+                  <span>Terminação: [120Ω] ━━━ Par Trançado ━━━ [120Ω]</span>
+                  <span class="font-bold">Req = 60Ω</span>
+                </div>
+
+                <div class="space-y-2">
+                  <button type="button" data-node="irbrakes" class="can-node w-full p-3 rounded-lg bg-panel border border-panelBorder hover:border-amberAlert/60 text-left transition">
+                    <div class="flex justify-between text-xs font-mono">
+                      <span class="font-bold text-white">4x Sensores IR (Cake Tins Freio)</span>
+                      <span class="text-amberAlert">20 Hz</span>
+                    </div>
+                    <p class="text-[11px] text-gray-400 mt-0.5">Leitura infravermelha da pista dos discos 380/355 mm</p>
+                  </button>
+
+                  <button type="button" data-node="egtlambda" class="can-node w-full p-3 rounded-lg bg-panel border border-panelBorder hover:border-amberAlert/60 text-left transition">
+                    <div class="flex justify-between text-xs font-mono">
+                      <span class="font-bold text-white">5x Termopares EGT + 2x Lambda LT4</span>
+                      <span class="text-amberAlert">50 Hz</span>
+                    </div>
+                    <p class="text-[11px] text-gray-400 mt-0.5">Mistura individual por cilindro + pré/pós-turbina</p>
+                  </button>
+
+                  <button type="button" data-node="tpms" class="can-node w-full p-3 rounded-lg bg-panel border border-panelBorder hover:border-amberAlert/60 text-left transition">
+                    <div class="flex justify-between text-xs font-mono">
+                      <span class="font-bold text-white">Receptor TPMS Motorsport</span>
+                      <span class="text-amberAlert">10 Hz</span>
+                    </div>
+                    <p class="text-[11px] text-gray-400 mt-0.5">Pressão e temperatura interna da carcaça dos 4 slicks</p>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Gateway de Telemetria Redundante -->
+            <button type="button" data-node="telemetry" class="can-node w-full p-4 rounded-xl bg-[#0b0e14] border border-emerald-500/40 hover:border-emerald-400 text-left transition">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                <span class="text-emerald-400 font-bold">GATEWAY CAR-TO-PIT REDUNDANTE (ACTIVE-ACTIVE)</span>
+                <span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300">4G LTE + RF 900 MHz + GPS PPS</span>
+              </div>
+              <p class="text-xs text-gray-300 mt-1">
+                Deduplicação UDP por <code class="text-telemetryCyan">seq_id</code> + timestamp ECU/GPS + IA Anomaly Detection no Pit Wall (180 canais em tempo real).
+              </p>
+            </button>
+          </div>
+
+          <!-- Painel Lateral de Inspeção Técnica (4 cols) -->
+          <div class="lg:col-span-4 bg-[#0b0e14] border border-panelBorder rounded-xl p-5 space-y-4 sticky top-24">
+            <div class="flex items-center justify-between border-b border-panelBorder pb-3">
+              <span id="nodeInspectorBus" class="text-xs font-mono font-bold uppercase text-boschRed">NÓ CENTRAL // ECU</span>
+              <span id="nodeInspectorRate" class="text-xs font-mono px-2 py-0.5 rounded bg-panel border border-panelBorder text-telemetryCyan">1 Mbps / 1000 Hz</span>
+            </div>
+
+            <div>
+              <h3 id="nodeInspectorTitle" class="text-lg font-bold text-white">Bosch Motorsport MS6.4</h3>
+              <p id="nodeInspectorDesc" class="text-xs sm:text-sm text-gray-300 mt-2 leading-relaxed">
+                Unidade de controle de motor de primeira linha (padrão GT3 / Endurance). Gerencia simultaneamente os 5 injetores diretos (GDI) e 5 injetores no duto (PFI), controle de pressão de turbo da BorgWarner EFR 7670, Anti-Lag suave de pista e o atuador Fail-Safe do DRS.
+              </p>
+            </div>
+
+            <div class="space-y-2 pt-2 border-t border-panelBorder text-xs font-mono">
+              <div class="flex justify-between">
+                <span class="text-gray-400">Interface Física:</span>
+                <span id="nodeInspectorPhys" class="text-white text-right">Conector Deutsch AS 66p</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-gray-400">Estratégia Fail-Safe:</span>
+                <span id="nodeInspectorFail" class="text-emerald-400 text-right">Tabela Alpha-N Redundante</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-gray-400">Software Calibração:</span>
+                <span id="nodeInspectorSoft" class="text-telemetryCyan text-right">Bosch RaceCon / WinDarab</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ABA 3: ORÇAMENTO & SIMULADOR DE STINT                                 -->
+    <!-- ===================================================================== -->
+    <section id="tab-orcamento-stint" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Tabela + Gráfico Rosca de Custos (7 cols) -->
+        <div class="lg:col-span-7 bg-panel border border-panelBorder rounded-xl p-5 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-white">Orçamento Realista Consolidado (Etapas 01 a 08)</h2>
+              <p class="text-xs text-gray-400 mt-0.5">Estimativa de mercado no Brasil para construção completa pronto de pista.</p>
+            </div>
+            <span class="text-sm font-mono font-bold px-3 py-1.5 rounded-lg bg-emerald-950 border border-emerald-500/40 text-emerald-300">
+              TOTAL: R$ 588.000
+            </span>
+          </div>
+
+          <!-- Doughnut Chart -->
+          <div class="relative h-64 sm:h-72 w-full">
+            <canvas id="budgetDoughnutChart"></canvas>
+          </div>
+
+          <!-- Tabela Detalhada -->
+          <div class="overflow-x-auto rounded-xl border border-panelBorder">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-[#0b0e14] text-gray-400 font-mono uppercase border-b border-panelBorder">
+                  <th class="py-2.5 px-3">Sistema / Pacote de Engenharia</th>
+                  <th class="py-2.5 px-3 text-right">Part.</th>
+                  <th class="py-2.5 px-3 text-right">Valor (R$)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-panelBorder text-gray-200">
+                <tr class="hover:bg-[#0b0e14]/60">
+                  <td class="py-2.5 px-3">1. Chassi Base Fluence GT, Gaiola SAE 4130 &amp; Front-Clip Tubular Modular</td>
+                  <td class="py-2.5 px-3 text-right font-mono text-gray-400">13,3%</td>
+                  <td class="py-2.5 px-3 text-right font-mono font-semibold text-white">R$ 78.000</td>
+                </tr>
+                <tr class="hover:bg-[#0b0e14]/60">
+                  <td class="py-2.5 px-3">2. Motor Audi 2.5 TFSI EA855 Evo Forjado + Cárter Seco 4 Estágios + Turbina EFR 7670</td>
+                  <td class="py-2.5 px-3 text-right font-mono text-gray-400">24,7%</td>
+                  <td class="py-2.5 px-3 text-right font-mono font-semibold text-boschRed">R$ 145.000</td>
+                </tr>
+                <tr class="hover:bg-[#0b0e14]/60">
+                  <td class="py-2.5 px-3">3. Transmissão AWD Longitudinal + Haldex Gen 5 + Diferenciais &amp; Semieixos Custom</td>
+                  <td class="py-2.5 px-3 text-right font-mono text-gray-400">13,9%</td>
+                  <td class="py-2.5 px-3 text-right font-mono font-semibold text-white">R$ 82.000</td>
+                </tr>
+                <tr class="hover:bg-[#0b0e14]/60">
+                  <td class="py-2.5 px-3">4. Suspensão Duplo A Pushrod + Coilovers 3-Way + Rodas 18" Center-Lock + Freios 380/355 &amp; Cake Tins</td>
+                  <td class="py-2.5 px-3 text-right font-mono text-gray-400">16,3%</td>
+                  <td class="py-2.5 px-3 text-right font-mono font-semibold text-white">R$ 96.000</td>
+                </tr>
+                <tr class="hover:bg-[#0b0e14]/60">
+                  <td class="py-2.5 px-3">5. Aerodinâmica Spec Endurance (Assoalho Plano, Asa Swan-Neck + DRS) + Chargecooler + Célula FIA 100L</td>
+                  <td class="py-2.5 px-3 text-right font-mono text-gray-400">11,7%</td>
+                  <td class="py-2.5 px-3 text-right font-mono font-semibold text-white">R$ 69.000</td>
+                </tr>
+                <tr class="hover:bg-[#0b0e14]/60">
+                  <td class="py-2.5 px-3">6. Ecossistema Bosch (MS6.4 + ABS M5 + DDU 10 + PDM) + Chicote MIL-SPEC + Telemetria 4G/RF</td>
+                  <td class="py-2.5 px-3 text-right font-mono text-gray-400">20,1%</td>
+                  <td class="py-2.5 px-3 text-right font-mono font-semibold text-telemetryCyan">R$ 118.000</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr class="bg-[#0b0e14] font-mono font-bold text-white border-t border-panelBorder">
+                  <td class="py-3 px-3">INVESTIMENTO TOTAL CONSOLIDADO</td>
+                  <td class="py-3 px-3 text-right text-emerald-400">100%</td>
+                  <td class="py-3 px-3 text-right text-emerald-400">R$ 588.000</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- Simulador Interativo de Stint 4h (5 cols) -->
+        <div class="lg:col-span-5 bg-panel border border-panelBorder rounded-xl p-5 flex flex-col justify-between space-y-5">
+          <div>
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-bold text-white">Simulador de Stint &amp; Térmica (Endurance 4h)</h2>
+              <span id="simStrategyTag" class="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-950 border border-emerald-500/40 text-emerald-300">
+                3 PIT-STOPS EM 4H
+              </span>
+            </div>
+            <p class="text-xs text-gray-400 mt-1">
+              Ajuste combustível inicial, mapa de potência e temperatura ambiente para simular autonomia e carga térmica.
+            </p>
+          </div>
+
+          <!-- Controles Interativos -->
+          <div class="space-y-4">
+            <!-- Slider 1: Combustível Inicial -->
+            <div class="p-3.5 rounded-xl bg-[#0b0e14] border border-panelBorder space-y-2">
+              <div class="flex justify-between font-mono text-xs">
+                <label for="simFuelSlider" class="text-gray-400 uppercase">Combustível Inicial (FIA FT3)</label>
+                <span class="font-bold text-telemetryCyan text-sm"><span id="simFuelVal">100</span> L (<span id="simFuelKg">75,0</span> kg)</span>
+              </div>
+              <input id="simFuelSlider" type="range" min="20" max="100" value="100" class="w-full" />
+              <div class="flex justify-between text-[10px] font-mono text-gray-500">
+                <span>20 L</span>
+                <span>60 L</span>
+                <span>100 L (Máx FIA)</span>
+              </div>
+            </div>
+
+            <!-- Controle 2: Ritmo / Mapa do Motor -->
+            <div class="p-3.5 rounded-xl bg-[#0b0e14] border border-panelBorder space-y-2">
+              <div class="flex justify-between font-mono text-xs">
+                <span class="text-gray-400 uppercase">Ritmo / Mapa Bosch MS6.4</span>
+                <span id="simPaceConsumption" class="font-bold text-amberAlert">93 L/h</span>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5 pt-1">
+                <button type="button" data-pace="attack" class="pace-btn py-2 px-2 rounded-lg text-[11px] font-mono font-semibold border border-panelBorder bg-panel text-gray-400 hover:text-white transition">
+                  Ataque 100%<br><span class="text-[10px] opacity-80">108 L/h</span>
+                </button>
+                <button type="button" data-pace="endurance" class="pace-btn active py-2 px-2 rounded-lg text-[11px] font-mono font-semibold border border-telemetryCyan bg-telemetryCyan/15 text-white transition">
+                  Endurance<br><span class="text-[10px] text-telemetryCyan">93 L/h</span>
+                </button>
+                <button type="button" data-pace="eco" class="pace-btn py-2 px-2 rounded-lg text-[11px] font-mono font-semibold border border-panelBorder bg-panel text-gray-400 hover:text-white transition">
+                  Eco / SC<br><span class="text-[10px] opacity-80">68 L/h</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Slider 3: Temperatura Ambiente -->
+            <div class="p-3.5 rounded-xl bg-[#0b0e14] border border-panelBorder space-y-2">
+              <div class="flex justify-between font-mono text-xs">
+                <label for="simTempSlider" class="text-gray-400 uppercase">Temperatura Ambiente (Autódromo)</label>
+                <span class="font-bold text-boschRed text-sm"><span id="simTempVal">30</span> °C</span>
+              </div>
+              <input id="simTempSlider" type="range" min="18" max="38" value="30" class="w-full" />
+              <div class="flex justify-between text-[10px] font-mono text-gray-500">
+                <span>18°C (Frio)</span>
+                <span>28°C</span>
+                <span>38°C (Calor Extremo)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Outputs Calculados em Tempo Real -->
+          <div class="grid grid-cols-2 gap-3 font-mono">
+            <div class="p-3 rounded-xl bg-[#0b0e14] border border-panelBorder">
+              <span class="text-[10px] text-gray-400 block">PESO NA LARGADA</span>
+              <span id="outStartWeight" class="text-lg font-bold text-white mt-0.5 block">1.241 kg</span>
+              <span id="outPwrRatio" class="text-[10px] text-gray-500">2,22 kg/cv</span>
+            </div>
+
+            <div class="p-3 rounded-xl bg-[#0b0e14] border border-panelBorder">
+              <span class="text-[10px] text-gray-400 block">DURAÇÃO MÁX. STINT</span>
+              <span id="outStintDuration" class="text-lg font-bold text-telemetryCyan mt-0.5 block">62 min</span>
+              <span id="outStintLaps" class="text-[10px] text-gray-500">~40 voltas (c/ 4L res.)</span>
+            </div>
+
+            <div class="p-3 rounded-xl bg-[#0b0e14] border border-panelBorder">
+              <span class="text-[10px] text-gray-400 block">PIT-STOPS EM 4H (240M)</span>
+              <span id="outPitStops" class="text-lg font-bold text-emerald-400 mt-0.5 block">3 paradas</span>
+              <span class="text-[10px] text-gray-500">Dry-Break 14s/parada</span>
+            </div>
+
+            <div class="p-3 rounded-xl bg-[#0b0e14] border border-panelBorder">
+              <span class="text-[10px] text-gray-400 block">TÉRMICA IAT / FREIOS</span>
+              <span id="outThermalReadout" class="text-sm font-bold text-amberAlert mt-1 block">40°C / 540°C</span>
+              <span id="outThermalStatus" class="text-[10px] text-emerald-400">Janela Ideal (Cake Tins)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ABA 4: CADERNO TÉCNICO (01–08) & DIAGNÓSTICOS DE SHAKEDOWN            -->
+    <!-- ===================================================================== -->
+    <section id="tab-caderno-diagnosticos" class="tab-panel hidden space-y-6">
+      <!-- SEÇÃO ESPECIAL: LOG DE DIAGNÓSTICOS DE BOX (SHAKEDOWN) -->
+      <div class="bg-panel border-2 border-boschRed/60 rounded-xl p-5 space-y-4 shadow-[0_0_25px_rgba(225,29,72,0.12)]">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-panelBorder pb-3">
+          <div class="flex items-center gap-2.5">
+            <span class="px-2.5 py-1 rounded bg-boschRed text-white font-mono text-xs font-bold">ETAPA 08 // SHAKEDOWN</span>
+            <h2 class="text-base sm:text-lg font-bold text-white">LOG DE DIAGNÓSTICOS DE BOX — DESAFIO #01 RESOLVIDO</h2>
+          </div>
+          <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-emerald-950 border border-emerald-500/40 text-emerald-300 font-bold">
+            STATUS: 0% ERROS CAN • GIRO LIMPO ATÉ 7.800 RPM
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- Falha 01 -->
+          <div class="rounded-xl bg-[#0b0e14] border border-panelBorder p-4 space-y-2.5">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span class="text-boschRed font-bold">FALHA 01 // SINCRONISMO DE VIRABREQUIM</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-400">CORRIGIDA</span>
+            </div>
+            <div class="font-mono text-xs bg-panel px-3 py-2 rounded border border-panelBorder text-amberAlert">
+              LOG RACECON: <code>Crankshaft Sync Lost (Tooth Count Error &gt; 4.000 rpm)</code>
+            </div>
+            <p class="text-xs text-gray-300 leading-relaxed">
+              <strong class="text-white">Diagnóstico Raiz:</strong> Funcionamento limpo em marcha lenta (950 rpm), porém perda de leitura dos pulsos da roda fônica 60-2 acima de 4.000 Hz. Medição com calibre de lâminas revelou <strong class="text-amberAlert">Air Gap de 2,1 mm</strong> no sensor CKP (fora da faixa de 0,8–1,2 mm).
+            </p>
+            <p class="text-xs text-gray-300 leading-relaxed">
+              <strong class="text-emerald-400">Solução Aplicada:</strong> Calibração mecânica do suporte do sensor CKP para exatos <strong class="text-white">1,0 mm</strong> de folga e validação gráfica via <em>Trigger / Tooth Logger</em> nativo da Bosch MS6.4 até 7.800 rpm.
+            </p>
+          </div>
+
+          <!-- Falha 02 -->
+          <div class="rounded-xl bg-[#0b0e14] border border-panelBorder p-4 space-y-2.5">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span class="text-telemetryCyan font-bold">FALHA 02 // CAMADA FÍSICA BARRAMENTO CAN 2</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-400">CORRIGIDA</span>
+            </div>
+            <div class="font-mono text-xs bg-panel px-3 py-2 rounded border border-panelBorder text-amberAlert">
+              LOG RACECON: <code>CAN 2 Stuffing Error / Error Passive (Perda 48% frames IR)</code>
+            </div>
+            <p class="text-xs text-gray-300 leading-relaxed">
+              <strong class="text-white">Diagnóstico Raiz:</strong> Reflexão de onda no barramento dos sensores infravermelhos dos freios. Teste com multímetro entre CAN-H e CAN-L acusou <strong class="text-amberAlert">120 Ω</strong> (ausência do resistor de terminação na extremidade traseira direita).
+            </p>
+            <p class="text-xs text-gray-300 leading-relaxed">
+              <strong class="text-emerald-400">Solução Aplicada:</strong> Instalação do segundo resistor terminador de <strong class="text-white">120 Ω</strong> no nó final, restabelecendo impedância nominal de <strong class="text-white">60 Ω</strong> (paralelo) e zerando os erros de stuffing a 500 kbps.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- LINHA DO TEMPO COMPLETA DAS ETAPAS 01 A 08 -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Etapa 01 -->
+        <div class="bg-panel border border-panelBorder rounded-xl p-4 space-y-2">
+          <div class="flex justify-between items-center text-xs font-mono">
+            <span class="text-boschRed font-bold">ETAPA 01</span>
+            <span class="text-emerald-400">✓ FECHADA</span>
+          </div>
+          <h3 class="text-sm font-bold text-white">Plataforma &amp; Powertrain</h3>
+          <p class="text-xs text-gray-300 leading-relaxed">
+            Monobloco Renault Fluence GT depurado; Swap longitudinal recuado 18 cm do motor <strong>Audi 2.5 TFSI (EA855 Evo)</strong> forjado para <strong>560 cv / 62 kgfm</strong> + Tração <strong>AWD</strong> com Haldex Gen 5 controlado via PWM.
+          </p>
+        </div>
+
+        <!-- Etapa 02 -->
+        <div class="bg-panel border border-panelBorder rounded-xl p-4 space-y-2">
+          <div class="flex justify-between items-center text-xs font-mono">
+            <span class="text-telemetryCyan font-bold">ETAPA 02</span>
+            <span class="text-emerald-400">✓ FECHADA</span>
+          </div>
+          <h3 class="text-sm font-bold text-white">Gaiola 4130 &amp; Front-Clip</h3>
+          <p class="text-xs text-gray-300 leading-relaxed">
+            Santantônio homologado em aço liga <strong>SAE 4130</strong> soldado em TIG (&gt;35.000 Nm/grau), túnel central fechado com alças de cardã e <strong>Front-Clip Tubular modular</strong> aparafusado.
+          </p>
+        </div>
+
+        <!-- Etapa 03 -->
+        <div class="bg-panel border border-panelBorder rounded-xl p-4 space-y-2">
+          <div class="flex justify-between items-center text-xs font-mono">
+            <span class="text-amberAlert font-bold">ETAPA 03</span>
+            <span class="text-emerald-400">✓ FECHADA</span>
+          </div>
+          <h3 class="text-sm font-bold text-white">Suspensão Duplo A Pushrod</h3>
+          <p class="text-xs text-gray-300 leading-relaxed">
+            Geometria <em>Double Wishbone</em> nas 4 rodas em rótulas Uniball, acionamento por <strong>Pushrod e Rockers</strong> horizontais + <strong>Coilovers 3-Way</strong> com reservatório externo ($f_n$ 2,40 Hz D / 2,55 Hz T).
+          </p>
+        </div>
+
+        <!-- Etapa 04 -->
+        <div class="bg-panel border border-panelBorder rounded-xl p-4 space-y-2">
+          <div class="flex justify-between items-center text-xs font-mono">
+            <span class="text-boschRed font-bold">ETAPA 04</span>
+            <span class="text-emerald-400">✓ FECHADA</span>
+          </div>
+          <h3 class="text-sm font-bold text-white">Freios &amp; Cake Tins IR</h3>
+          <p class="text-xs text-gray-300 leading-relaxed">
+            Rodas 18"x10,5" Center-Lock + Slick 285/650 quadrado; Discos ferro fundido <strong>380/355 mm</strong> (6/4 pistões) dentro de <strong>tambores de carbono (Cake Tins)</strong> com sensores IR de temperatura.
+          </p>
+        </div>
+
+        <!-- Etapa 05 -->
+        <div class="bg-panel border border-panelBorder rounded-xl p-4 space-y-2">
+          <div class="flex justify-between items-center text-xs font-mono">
+            <span class="text-telemetryCyan font-bold">ETAPA 05</span>
+            <span class="text-emerald-400">✓ FECHADA</span>
+          </div>
+          <h3 class="text-sm font-bold text-white">Aerodinâmica DTM + DRS</h3>
+          <p class="text-xs text-gray-300 leading-relaxed">
+            Spec Endurance Alta Eficiência: Splitter 75 mm, extração pelo capô, assoalho plano (rake 1,2°), difusor 12° e asa <em>Swan-Neck</em> (440 kg downforce @ 250 km/h) com <strong>DRS Fail-Safe</strong> (268 km/h).
+          </p>
+        </div>
+
+        <!-- Etapa 06 -->
+        <div class="bg-panel border border-panelBorder rounded-xl p-4 space-y-2">
+          <div class="flex justify-between items-center text-xs font-mono">
+            <span class="text-amberAlert font-bold">ETAPA 06</span>
+            <span class="text-emerald-400">✓ FECHADA</span>
+          </div>
+          <h3 class="text-sm font-bold text-white">Chargecooler &amp; Dry Sump</h3>
+          <p class="text-xs text-gray-300 leading-relaxed">
+            Célula FIA FT3 de 100L + <em>Dry-Break</em> (14s); <strong>Cárter seco de 4 estágios</strong> (10L); Turbina <strong>BorgWarner EFR 7670</strong> + <strong>Chargecooler Ar-Água</strong> (+11 kg) zerando o turbo lag.
+          </p>
+        </div>
+
+        <!-- Etapa 07 -->
+        <div class="bg-panel border border-panelBorder rounded-xl p-4 space-y-2">
+          <div class="flex justify-between items-center text-xs font-mono">
+            <span class="text-boschRed font-bold">ETAPA 07</span>
+            <span class="text-emerald-400">✓ FECHADA</span>
+          </div>
+          <h3 class="text-sm font-bold text-white">Bosch Motorsport &amp; MIL-SPEC</h3>
+          <p class="text-xs text-gray-300 leading-relaxed">
+            <strong>Bosch MS6.4 + ABS M5 + DDU 10 + Bosch PDM</strong>; Chicote Tefzel/DR-25 com conector Deutsch AS 66p; Redes CAN 1 (1 Mbps) e CAN 2 (500 kbps) isoladas + Telemetria 4G/RF com IA.
+          </p>
+        </div>
+
+        <!-- Etapa 08 -->
+        <div class="bg-panel border border-emerald-500/50 rounded-xl p-4 space-y-2">
+          <div class="flex justify-between items-center text-xs font-mono">
+            <span class="text-emerald-400 font-bold">ETAPA 08</span>
+            <span class="text-emerald-400">✓ APROVADA</span>
+          </div>
+          <h3 class="text-sm font-bold text-white">Comissionamento &amp; Shakedown</h3>
+          <p class="text-xs text-gray-300 leading-relaxed">
+            Primeira partida concluída; estratégias GDI/PFI, Haldex PWM e Pit-Limiter validadas; Air Gap do sensor CKP (1,0 mm) e terminação da CAN 2 (60 Ω) corrigidos no box.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // Configuração padrão Chart.js
+    Chart.defaults.color = '#9ca3af';
+    Chart.defaults.font.family = "'JetBrains Mono', monospace";
+    Chart.defaults.font.size = 11;
+
+    const charts = {};
+    let currentWeather = 'dry';
+    let isDrsOpen = false;
+    let currentPace = 'endurance';
+
+    // Dados dos nós do Diagrama Interativo Bosch CAN
+    const CAN_NODES_INFO = {
+      ms64: {
+        bus: 'NÓ CENTRAL // ECU MASTER',
+        rate: '1 Mbps / 1000 Hz',
+        title: 'Bosch Motorsport MS6.4',
+        desc: 'Cérebro eletrônico do Fluence DTM AWD. Controla simultaneamente 5 bicos de injeção direta (GDI) + 5 bicos no duto (PFI), pressão da turbina BorgWarner EFR 7670, Anti-Lag suave de pista, vetorização do Haldex Gen 5 e atuador Fail-Safe do DRS.',
+        phys: 'Conector Deutsch AS 66 pinos',
+        fail: 'Tabela Alpha-N Redundante',
+        soft: 'Bosch RaceCon / WinDarab'
+      },
+      absm5: {
+        bus: 'CAN 1 CRÍTICO // 1 MBPS',
+        rate: '100 Hz (4 Rodas + IMU)',
+        title: 'Bosch Motorsport ABS M5',
+        desc: 'Sistema antibloqueio de pista com 12 mapas selecionáveis pelo piloto (seco, úmido, chuva pesada e desgaste de pneu). Fornece velocidade individual das 4 rodas e aceleração lateral/longitudinal via CAN 1 para o controle de tração AWD.',
+        phys: 'Par Trançado Tefzel + 120Ω',
+        fail: 'Bypass Hidráulico Direto',
+        soft: 'Bosch RaceCon ABS'
+      },
+      haldex: {
+        bus: 'CAN 1 CRÍTICO // 1 MBPS',
+        rate: 'Saída H-Bridge PWM 250 Hz',
+        title: 'Acoplamento Central Haldex Gen 5 + SAS',
+        desc: 'Recebe comando PWM direto da MS6.4 cruzando ângulo de volante (SAS), posição do acelerador e patinagem entre eixos. Acima de 135 km/h em linha reta (<3° volante), zera o bloqueio para eliminar arrasto interno na reta.',
+        phys: 'Driver Alta Corrente MS6.4',
+        fail: 'Abertura Mecânica (FWD Seguro)',
+        soft: 'Mapa 3D Torque-Split RaceCon'
+      },
+      ddudash: {
+        bus: 'CAN 1 CRÍTICO // 1 MBPS',
+        rate: 'Logger Interno 4 GB (500 Hz)',
+        title: 'Painel & Datalogger Bosch DDU 10',
+        desc: 'Display colorido de alta visibilidade no volante/coluna com páginas dedicadas para Corrida, Pit-Stop e Diagnóstico. Grava localmente 180 canais como backup físico da telemetria sem fio.',
+        phys: 'Ethernet 100Base-T + CAN 1',
+        fail: 'LEDs Shift/Alarme Independentes',
+        soft: 'Bosch Display Configurator'
+      },
+      boschpdm: {
+        bus: 'CAN 1 CRÍTICO // 1 MBPS',
+        rate: 'Distribuição Solid-State MOSFET',
+        title: 'Bosch Power Distribution Module (PDM)',
+        desc: 'Substitui 100% dos fusíveis e relés mecânicos. Gerencia bombas de combustível, bomba do Chargecooler, limpador e ventoinhas com soft-start e diagnóstico em tempo real de corrente (Amperes) por canal.',
+        phys: 'Barramento Potência MIL-SPEC',
+        fail: 'Auto-Retry Inteligente por Canal',
+        soft: 'Bosch RaceCon Integrado'
+      },
+      irbrakes: {
+        bus: 'CAN 2 PERIFÉRICOS // 500 KBPS',
+        rate: '20 Hz (4 Canais Térmicos)',
+        title: '4x Sensores Infravermelhos (Cake Tins)',
+        desc: 'Montados dentro das carenagens fechadas de carbono nos cubos de roda, medem sem contato a temperatura superficial dos discos de ferro fundido (380/355 mm) para orientar o fechamento dos dutos na chuva.',
+        phys: 'CAN 2 + Resistor 120Ω Terminal',
+        fail: 'Isolado da CAN 1 Crítica',
+        soft: 'WinDarab Thermal Channel'
+      },
+      egtlambda: {
+        bus: 'CAN 2 PERIFÉRICOS // 500 KBPS',
+        rate: '50 Hz (5x EGT + 2x Lambda)',
+        title: '5x Termopares EGT + 2x Lambda Bosch LT4',
+        desc: 'Monitora temperatura de escape individual em cada um dos 5 cilindros do EA855 Evo mais leitura de sonda wideband pré e pós-turbina, permitindo ajuste fino de mistura por cilindro (Trim Individual).',
+        phys: 'Compensação Junta Fria CAN 2',
+        fail: 'Proteção Auto-Enriquecimento',
+        soft: 'MS6.4 Closed-Loop Lambda'
+      },
+      tpms: {
+        bus: 'CAN 2 PERIFÉRICOS // 500 KBPS',
+        rate: '10 Hz (RF 433 MHz -> CAN)',
+        title: 'Receptor TPMS Motorsport',
+        desc: 'Lê pressão a quente (alvo 26–28 psi) e temperatura interna do ar dos 4 pneus slick 285/650 R18, alertando o box instantaneamente em caso de furo lento antes de o pneu destalonar na curva.',
+        phys: 'Antena Central + CAN 2',
+        fail: 'Alerta Amarelo DDU 10',
+        soft: 'WinDarab Tyre Strategy'
+      },
+      telemetry: {
+        bus: 'TELEMETRIA EXTERNA // PIT WALL',
+        rate: 'Active-Active (4G + RF 900 MHz)',
+        title: 'Gateway Redundante + IA Anomaly Detection',
+        desc: 'Transmite pacotes UDP carimbados com relógio GPS PPS simultaneamente via modem 4G LTE e rádio RF 900 MHz. No box, um serviço de deduplicação alimenta o WinDarab e um modelo de IA detecta desvios térmicos/pressão antes da quebra.',
+        phys: 'Antenas Teto + GPS PPS',
+        fail: 'Buffer Local DDU 10 (4 GB)',
+        soft: 'WinDarab + Python/Rust AI Engine'
+      }
+    };
+
+    function formatSecondsToLap(sec) {
+      const mins = Math.floor(sec / 60);
+      const rem = (sec % 60).toFixed(1).padStart(4, '0');
+      return `${mins}:${rem}`;
+    }
+
+    function initAllCharts() {
+      // 1A. RADAR CHART — COMPETITIVIDADE
+      const radarCtx = document.getElementById('radarChart').getContext('2d');
+      charts.radar = new Chart(radarCtx, {
+        type: 'radar',
+        data: {
+          labels: [
+            'Relação Peso/Potência',
+            'Tração Saída de Curva',
+            'Ritmo na Chuva',
+            'Velocidade Final (DRS)',
+            'Downforce Total',
+            'Autonomia de Stint'
+          ],
+          datasets: [
+            {
+              label: 'Fluence DTM AWD',
+              data: [92, 96, 98, 91, 80, 92],
+              backgroundColor: 'rgba(6, 182, 212, 0.22)',
+              borderColor: '#06b6d4',
+              pointBackgroundColor: '#06b6d4',
+              borderWidth: 2.5
+            },
+            {
+              label: 'Porsche 992 GT3 Cup',
+              data: [84, 83, 75, 88, 93, 88],
+              backgroundColor: 'rgba(225, 29, 72, 0.16)',
+              borderColor: '#e11d48',
+              pointBackgroundColor: '#e11d48',
+              borderWidth: 2
+            },
+            {
+              label: 'Protótipo LMP2',
+              data: [99, 94, 86, 98, 100, 78],
+              backgroundColor: 'rgba(245, 158, 11, 0.12)',
+              borderColor: '#f59e0b',
+              pointBackgroundColor: '#f59e0b',
+              borderWidth: 1.5,
+              borderDash: [4, 4]
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            r: {
+              min: 40,
+              max: 100,
+              ticks: { display: false, stepSize: 20 },
+              grid: { color: '#232b3a' },
+              angleLines: { color: '#232b3a' },
+              pointLabels: {
+                color: '#d1d5db',
+                font: { family: "'Inter', sans-serif", size: 11, weight: '600' }
+              }
+            }
+          },
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { boxWidth: 12, padding: 12, color: '#e5e7eb' }
+            }
+          }
+        }
+      });
+
+      // 1B. BAR CHART — TEMPO DE VOLTA & PIT-STOPS EM 4H
+      const lapBarCtx = document.getElementById('lapBarChart').getContext('2d');
+      charts.lapBar = new Chart(lapBarCtx, {
+        type: 'bar',
+        data: {
+          labels: ['Fluence DTM AWD', 'Porsche 992 GT3 Cup', 'Protótipo LMP2'],
+          datasets: [
+            {
+              label: 'Tempo de Volta Estimado (s)',
+              data: [93.1, 92.0, 84.5],
+              backgroundColor: ['#06b6d4', '#e11d48', '#f59e0b'],
+              borderRadius: 6,
+              barPercentage: 0.55,
+              yAxisID: 'yTime'
+            },
+            {
+              label: 'Pit-Stops em 4h (unid.)',
+              data: [3, 3, 4],
+              backgroundColor: 'rgba(16, 185, 129, 0.75)',
+              borderColor: '#10b981',
+              borderWidth: 1,
+              borderRadius: 6,
+              barPercentage: 0.45,
+              yAxisID: 'yPits'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: '#e5e7eb', font: { family: "'Inter', sans-serif", weight: '600' } }
+            },
+            yTime: {
+              type: 'linear',
+              position: 'left',
+              min: 75,
+              max: 115,
+              grid: { color: '#232b3a' },
+              title: { display: true, text: 'Tempo de Volta (segundos)', color: '#06b6d4' },
+              ticks: {
+                callback: (v) => `${v}s (${formatSecondsToLap(v)})`
+              }
+            },
+            yPits: {
+              type: 'linear',
+              position: 'right',
+              min: 0,
+              max: 6,
+              grid: { drawOnChartArea: false },
+              title: { display: true, text: 'Pit-Stops em 4h', color: '#10b981' },
+              ticks: { stepSize: 1 }
+            }
+          },
+          plugins: {
+            legend: { position: 'top', labels: { color: '#e5e7eb' } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  if (ctx.datasetIndex === 0) {
+                    return ` Tempo Volta: ${ctx.raw.toFixed(1)}s (${formatSecondsToLap(ctx.raw)})`;
+                  }
+                  return ` Pit-Stops (4h): ${ctx.raw} paradas`;
+                }
+              }
+            }
+          }
+        }
+      });
+
+      // 2A. ENGINE DUAL CHART — POTÊNCIA, TORQUE & DIVISÃO GDI / PFI (1.500 A 7.800 RPM)
+      const rpms = [1500, 2000, 2500, 3000, 3500, 4000, 4200, 4600, 5000, 5500, 6000, 6500, 7200, 7800];
+      const torque = [22, 29, 38, 50, 59, 62, 62, 62, 62, 62, 62, 60.2, 55.7, 50.0];
+      const power = rpms.map((rpm, i) => Math.round((torque[i] * rpm) / 716.2));
+      power[12] = 560; // Pico exato 560 cv @ 7.200 rpm
+
+      // Transição progressiva a partir de 4.200 rpm: 100% GDI / 0% PFI -> 40% GDI / 60% PFI
+      const gdiPct = [100, 100, 100, 100, 100, 100, 95, 80, 65, 52, 42, 40, 40, 40];
+      const pfiPct = gdiPct.map(v => 100 - v);
+
+      const engineCtx = document.getElementById('engineDualChart').getContext('2d');
+      charts.engine = new Chart(engineCtx, {
+        type: 'line',
+        data: {
+          labels: rpms.map(r => `${r}`),
+          datasets: [
+            {
+              label: 'Potência (cv)',
+              data: power,
+              borderColor: '#e11d48',
+              backgroundColor: 'rgba(225, 29, 72, 0.12)',
+              fill: true,
+              tension: 0.35,
+              borderWidth: 3,
+              pointRadius: 2.5,
+              yAxisID: 'yPower'
+            },
+            {
+              label: 'Torque (kgfm)',
+              data: torque,
+              borderColor: '#06b6d4',
+              tension: 0.25,
+              borderWidth: 2.5,
+              pointRadius: 2.5,
+              yAxisID: 'ySecondary'
+            },
+            {
+              label: 'Injeção Direta GDI (%)',
+              data: gdiPct,
+              borderColor: '#10b981',
+              borderDash: [5, 3],
+              tension: 0.3,
+              borderWidth: 2,
+              pointRadius: 2,
+              yAxisID: 'ySecondary'
+            },
+            {
+              label: 'Injeção Duto PFI (%)',
+              data: pfiPct,
+              borderColor: '#f59e0b',
+              borderDash: [3, 3],
+              tension: 0.3,
+              borderWidth: 2,
+              pointRadius: 2,
+              yAxisID: 'ySecondary'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          scales: {
+            x: {
+              grid: { color: '#232b3a' },
+              title: { display: true, text: 'Rotação do Motor (RPM)', color: '#9ca3af' }
+            },
+            yPower: {
+              type: 'linear',
+              position: 'left',
+              min: 0,
+              max: 620,
+              grid: { color: '#232b3a' },
+              title: { display: true, text: 'Potência (cv)', color: '#e11d48' }
+            },
+            ySecondary: {
+              type: 'linear',
+              position: 'right',
+              min: 0,
+              max: 110,
+              grid: { drawOnChartArea: false },
+              title: { display: true, text: 'Torque (kgfm) / Divisão Injeção (%)', color: '#06b6d4' }
+            }
+          },
+          plugins: {
+            legend: { position: 'top', labels: { boxWidth: 11, color: '#e5e7eb' } }
+          }
+        }
+      });
+
+      // 2B. AERODINÂMICA CHART — DOWNFORCE & ARRASTO (100 A 270 KM/H)
+      const aeroCtx = document.getElementById('aeroDrsChart').getContext('2d');
+      charts.aero = new Chart(aeroCtx, {
+        type: 'line',
+        data: getAeroChartData(false),
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          scales: {
+            x: {
+              grid: { color: '#232b3a' },
+              title: { display: true, text: 'Velocidade em Pista (km/h)', color: '#9ca3af' }
+            },
+            y: {
+              min: 0,
+              max: 550,
+              grid: { color: '#232b3a' },
+              title: { display: true, text: 'Força Aerodinâmica (kg)', color: '#9ca3af' }
+            }
+          },
+          plugins: {
+            legend: { position: 'top', labels: { color: '#e5e7eb' } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => ` ${ctx.dataset.label}: ${ctx.raw} kg`
+              }
+            }
+          }
+        }
+      });
+
+      // 3. DOUGHNUT CHART — ORÇAMENTO CONSOLIDADO R$ 588.000
+      const budgetCtx = document.getElementById('budgetDoughnutChart').getContext('2d');
+      charts.budget = new Chart(budgetCtx, {
+        type: 'doughnut',
+        data: {
+          labels: [
+            '1. Chassi, Gaiola 4130 & Front-Clip',
+            '2. Motor EA855 Evo + Dry Sump + EFR',
+            '3. Transmissão AWD + Haldex Gen 5',
+            '4. Suspensão Pushrod + Freios Cake Tins',
+            '5. Aero DTM/DRS + Chargecooler + Tanque',
+            '6. Bosch MS6.4/ABS/PDM + Chicote MIL-SPEC'
+          ],
+          datasets: [
+            {
+              data: [78000, 145000, 82000, 96000, 69000, 118000],
+              backgroundColor: [
+                '#64748b',
+                '#e11d48',
+                '#38bdf8',
+                '#f59e0b',
+                '#10b981',
+                '#06b6d4'
+              ],
+              borderColor: '#131822',
+              borderWidth: 3,
+              hoverOffset: 8
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '62%',
+          plugins: {
+            legend: {
+              position: 'right',
+              labels: {
+                boxWidth: 12,
+                padding: 10,
+                color: '#e5e7eb',
+                font: { family: "'Inter', sans-serif", size: 11 }
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const pct = ((ctx.raw / 588000) * 100).toFixed(1);
+                  return ` R$ ${ctx.raw.toLocaleString('pt-BR')} (${pct}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // Cálculo das curvas aerodinâmicas com DRS Fechado vs Aberto (>160 km/h)
+    function getAeroChartData(drsOpen) {
+      const speeds = [100, 130, 160, 190, 220, 250, 270];
+      const downforce = speeds.map(v => {
+        const baseDf = 440 * Math.pow(v / 250, 2);
+        // DRS só abre acima de 160 km/h com volante reto
+        if (drsOpen && v > 160) {
+          return Math.round(baseDf * 0.705); // 310 kg @ 250 km/h
+        }
+        return Math.round(baseDf); // 440 kg @ 250 km/h
+      });
+
+      const drag = speeds.map(v => {
+        const baseDrag = 185 * Math.pow(v / 250, 2);
+        if (drsOpen && v > 160) {
+          return Math.round(baseDrag * 0.80); // -20% de arrasto aerodinâmico
+        }
+        return Math.round(baseDrag);
+      });
+
+      return {
+        labels: speeds.map(s => `${s} km/h`),
+        datasets: [
+          {
+            label: drsOpen ? 'Downforce Total — DRS Aberto >160 (kg)' : 'Downforce Total — DRS Fechado (kg)',
+            data: downforce,
+            borderColor: drsOpen ? '#06b6d4' : '#f59e0b',
+            backgroundColor: drsOpen ? 'rgba(6, 182, 212, 0.14)' : 'rgba(245, 158, 11, 0.14)',
+            fill: true,
+            tension: 0.3,
+            borderWidth: 3,
+            pointRadius: 4
+          },
+          {
+            label: 'Arrasto Aerodinâmico (kg)',
+            data: drag,
+            borderColor: '#e11d48',
+            backgroundColor: 'rgba(225, 29, 72, 0.08)',
+            fill: true,
+            borderDash: [5, 3],
+            tension: 0.3,
+            borderWidth: 2.5,
+            pointRadius: 3.5
+          }
+        ]
+      };
+    }
+
+    // LÓGICA DA ABA 1: SELETOR PISTA SECA VS CHUVA PESADA
+    function setupWeatherToggle() {
+      const btnDry = document.getElementById('btnTrackDry');
+      const btnWet = document.getElementById('btnTrackWet');
+
+      function applyWeather(mode) {
+        currentWeather = mode;
+        const isDry = mode === 'dry';
+
+        if (isDry) {
+          btnDry.className = 'px-4 py-2 rounded-lg text-xs font-mono font-bold transition bg-amberAlert text-carbon shadow';
+          btnWet.className = 'px-4 py-2 rounded-lg text-xs font-mono font-bold transition text-gray-400 hover:text-white';
+
+          document.getElementById('fluenceLapTime').textContent = '1:33.1';
+          document.getElementById('fluenceDeltaBadge').textContent = '+1,1s vs GT3';
+          document.getElementById('fluenceDeltaBadge').className = 'px-2 py-0.5 rounded bg-telemetryCyan/15 font-bold text-telemetryCyan';
+          document.getElementById('fluencePitsLabel').textContent = '3 Pit-Stops (4h)';
+          document.getElementById('fluenceSubNote').textContent = 'Slick 285/650 R18 | DRS ativo nas retas (268 km/h)';
+
+          document.getElementById('gt3LapTime').textContent = '1:32.0';
+          document.getElementById('gt3PitsLabel').textContent = '3 Pit-Stops (4h)';
+          document.getElementById('gt3SubNote').textContent = 'Downforce FIA homologado leva vantagem no miolo rápido seco';
+
+          document.getElementById('lmp2LapTime').textContent = '1:24.5';
+          document.getElementById('lmp2PitsLabel').textContent = '4 Pit-Stops (4h)';
+          document.getElementById('lmp2SubNote').textContent = 'Monocoque carbono com ~1.900 kg de downforce (outra classe)';
+
+          document.getElementById('barChartWeatherBadge').textContent = 'CONDIÇÃO: PISTA SECA (32°C)';
+          document.getElementById('barChartWeatherBadge').className = 'text-xs font-mono px-2.5 py-0.5 rounded bg-amberAlert/15 border border-amberAlert/40 text-amberAlert';
+
+          const box = document.getElementById('trackCommentaryBox');
+          box.className = 'rounded-xl bg-[#0b0e14] border-l-4 border-amberAlert p-4 space-y-1.5';
+          document.getElementById('trackCommentaryTitle').className = 'text-xs font-mono font-bold uppercase text-amberAlert';
+          document.getElementById('trackCommentaryTitle').textContent = 'ANÁLISE DE ENGENHARIA // PISTA SECA (32°C)';
+          document.getElementById('trackCommentaryBody').innerHTML =
+            'No seco, o Porsche 992 GT3 Cup vira <strong class="text-white">1:32.0</strong> contra <strong class="text-telemetryCyan">1:33.1</strong> do nosso Fluence DTM AWD porque o pacote aerodinâmico homologado FIA gera mais carga nas curvas de alta (Café e Laranjinha). Porém, compensamos nas saídas do Laranja, Pinheirinho e Bico de Pato com tração AWD + Chargecooler Ar-Água, e empatamos em estratégia fazendo <strong class="text-emerald-400">apenas 3 pit-stops</strong> em 4 horas graças ao tanque FIA de 100L + DRS.';
+
+          charts.lapBar.data.datasets[0].data = [93.1, 92.0, 84.5];
+          charts.lapBar.data.datasets[1].data = [3, 3, 4];
+        } else {
+          btnWet.className = 'px-4 py-2 rounded-lg text-xs font-mono font-bold transition bg-telemetryCyan text-carbon shadow';
+          btnDry.className = 'px-4 py-2 rounded-lg text-xs font-mono font-bold transition text-gray-400 hover:text-white';
+
+          document.getElementById('fluenceLapTime').textContent = '1:43.5';
+          document.getElementById('fluenceDeltaBadge').textContent = '-3,0s MAIS RÁPIDO QUE GT3!';
+          document.getElementById('fluenceDeltaBadge').className = 'px-2 py-0.5 rounded bg-emerald-950 border border-emerald-500/40 font-bold text-emerald-300';
+          document.getElementById('fluencePitsLabel').textContent = '2 Pit-Stops (4h)';
+          document.getElementById('fluenceSubNote').textContent = 'AWD PWM + Cake Tins aquecendo pneus de chuva';
+
+          document.getElementById('gt3LapTime').textContent = '1:46.5';
+          document.getElementById('gt3PitsLabel').textContent = '3 Pit-Stops (4h)';
+          document.getElementById('gt3SubNote').textContent = 'Tração traseira sofre na retomada e freios expostos esfriam';
+
+          document.getElementById('lmp2LapTime').textContent = '1:38.2';
+          document.getElementById('lmp2PitsLabel').textContent = '3 Pit-Stops (4h)';
+          document.getElementById('lmp2SubNote').textContent = 'Precisa elevar altura do assoalho para evitar aquaplanagem';
+
+          document.getElementById('barChartWeatherBadge').textContent = 'CONDIÇÃO: CHUVA PESADA (WET)';
+          document.getElementById('barChartWeatherBadge').className = 'text-xs font-mono px-2.5 py-0.5 rounded bg-telemetryCyan/15 border border-telemetryCyan/40 text-telemetryCyan';
+
+          const box = document.getElementById('trackCommentaryBox');
+          box.className = 'rounded-xl bg-[#0b0e14] border-l-4 border-telemetryCyan p-4 space-y-1.5';
+          document.getElementById('trackCommentaryTitle').className = 'text-xs font-mono font-bold uppercase text-telemetryCyan';
+          document.getElementById('trackCommentaryTitle').textContent = 'ANÁLISE DE ENGENHARIA // CHUVA PESADA (DOMÍNIO AWD + CAKE TINS)';
+          document.getElementById('trackCommentaryBody').innerHTML =
+            'Na chuva pesada, viramos o jogo por completo: o Fluence DTM AWD crava <strong class="text-telemetryCyan">1:43.5</strong> e abre <strong class="text-emerald-400">3,0 segundos por volta</strong> sobre o Porsche 992 GT3 Cup (<strong class="text-white">1:46.5</strong>). Enquanto carros tração traseira perdem aderência na saída de curva e esfriam os discos expostos nas retas, nosso <strong class="text-white">AWD ativo via PWM</strong> distribui torque contínuo nas 4 rodas e os <strong class="text-white">tambores fechados (Cake Tins)</strong> retêm calor radiante para aquecer os pneus de chuva.';
+
+          charts.lapBar.data.datasets[0].data = [103.5, 106.5, 98.2];
+          charts.lapBar.data.datasets[1].data = [2, 3, 3];
+        }
+        charts.lapBar.update();
+      }
+
+      btnDry.addEventListener('click', () => applyWeather('dry'));
+      btnWet.addEventListener('click', () => applyWeather('wet'));
+    }
+
+    // LÓGICA DA ABA 2: TOGGLE DRS & DIAGRAMA INTERATIVO CAN
+    function setupAeroAndCan() {
+      const btnDrs = document.getElementById('btnToggleDrs');
+      btnDrs.addEventListener('click', () => {
+        isDrsOpen = !isDrsOpen;
+        if (isDrsOpen) {
+          btnDrs.textContent = 'DRS ABERTO (Reta >160 km/h - Fail-Safe)';
+          btnDrs.className = 'text-xs font-mono font-bold px-3 py-1.5 rounded-lg bg-telemetryCyan text-carbon transition hover:brightness-110';
+          document.getElementById('aeroDfReadout').textContent = '310 kg';
+          document.getElementById('aeroDfReadout').className = 'text-telemetryCyan font-bold text-sm';
+          document.getElementById('aeroDragReadout').textContent = '148 kg (-20%)';
+          document.getElementById('aeroVmaxReadout').textContent = '268 km/h';
+        } else {
+          btnDrs.textContent = 'DRS FECHADO (Curva/Freada)';
+          btnDrs.className = 'text-xs font-mono font-bold px-3 py-1.5 rounded-lg bg-amberAlert text-carbon transition hover:brightness-110';
+          document.getElementById('aeroDfReadout').textContent = '440 kg';
+          document.getElementById('aeroDfReadout').className = 'text-amberAlert font-bold text-sm';
+          document.getElementById('aeroDragReadout').textContent = '185 kg';
+          document.getElementById('aeroVmaxReadout').textContent = '254 km/h';
+        }
+        charts.aero.data = getAeroChartData(isDrsOpen);
+        charts.aero.update();
+      });
+
+      // Cliques nos nós da Rede CAN
+      const nodes = document.querySelectorAll('.can-node');
+      nodes.forEach((node) => {
+        node.addEventListener('click', () => {
+          nodes.forEach(n => n.classList.remove('selected'));
+          node.classList.add('selected');
+
+          const key = node.getAttribute('data-node');
+          const info = CAN_NODES_INFO[key];
+          if (!info) return;
+
+          document.getElementById('nodeInspectorBus').textContent = info.bus;
+          document.getElementById('nodeInspectorRate').textContent = info.rate;
+          document.getElementById('nodeInspectorTitle').textContent = info.title;
+          document.getElementById('nodeInspectorDesc').textContent = info.desc;
+          document.getElementById('nodeInspectorPhys').textContent = info.phys;
+          document.getElementById('nodeInspectorFail').textContent = info.fail;
+          document.getElementById('nodeInspectorSoft').textContent = info.soft;
+        });
+      });
+    }
+
+    // LÓGICA DA ABA 3: SIMULADOR INTERATIVO DE STINT 4H
+    function setupStintSimulator() {
+      const fuelSlider = document.getElementById('simFuelSlider');
+      const tempSlider = document.getElementById('simTempSlider');
+      const paceBtns = document.querySelectorAll('.pace-btn');
+
+      const PACE_CONFIG = {
+        attack: { lph: 108, lapSec: 92.4, iatDelta: 13, brakeBase: 580 },
+        endurance: { lph: 93, lapSec: 93.1, iatDelta: 10, brakeBase: 510 },
+        eco: { lph: 68, lapSec: 97.5, iatDelta: 7, brakeBase: 430 }
+      };
+
+      const BASE_CAR_NO_FUEL_KG = 1166; // + 75 kg (100L) = 1.241 kg exatos
+
+      function recalculateStint() {
+        const fuelLiters = parseInt(fuelSlider.value, 10);
+        const ambTemp = parseInt(tempSlider.value, 10);
+        const cfg = PACE_CONFIG[currentPace];
+
+        const fuelKg = fuelLiters * 0.75;
+        const startWeight = Math.round(BASE_CAR_NO_FUEL_KG + fuelKg);
+        const pwrRatio = (startWeight / 560).toFixed(2).replace('.', ',');
+
+        // Reserva de segurança de 4 litros no Surge Tank
+        const usableFuel = Math.max(0, fuelLiters - 4);
+        const stintMinutes = Math.round((usableFuel / cfg.lph) * 60);
+        const stintLaps = Math.floor((stintMinutes * 60) / cfg.lapSec);
+
+        // Quantidade de paradas necessárias em 240 minutos de prova
+        const totalStops = stintMinutes > 0 ? Math.max(1, Math.ceil(240 / stintMinutes) - 1) : 6;
+
+        // Estimativa térmica IAT (Chargecooler) e Discos de Freio (Cake Tins)
+        const estIat = ambTemp + cfg.iatDelta;
+        const estBrakeTemp = cfg.brakeBase + Math.round((ambTemp - 20) * 2.5);
+
+        document.getElementById('simFuelVal').textContent = fuelLiters;
+        document.getElementById('simFuelKg').textContent = fuelKg.toFixed(1).replace('.', ',');
+        document.getElementById('simPaceConsumption').textContent = `${cfg.lph} L/h`;
+        document.getElementById('simTempVal').textContent = ambTemp;
+
+        document.getElementById('outStartWeight').textContent = `${startWeight.toLocaleString('pt-BR')} kg`;
+        document.getElementById('outPwrRatio').textContent = `${pwrRatio} kg/cv`;
+        document.getElementById('outStintDuration').textContent = `${stintMinutes} min`;
+        document.getElementById('outStintLaps').textContent = `~${stintLaps} voltas (c/ 4L res.)`;
+        document.getElementById('outPitStops').textContent = `${totalStops} ${totalStops === 1 ? 'parada' : 'paradas'}`;
+        document.getElementById('simStrategyTag').textContent = `${totalStops} PIT-STOPS EM 4H`;
+
+        document.getElementById('outThermalReadout').textContent = `${estIat}°C / ${estBrakeTemp}°C`;
+        const thermalStatusEl = document.getElementById('outThermalStatus');
+        if (estIat > 48 || estBrakeTemp > 610) {
+          thermalStatusEl.textContent = 'Abrir 100% Dutos Freio';
+          thermalStatusEl.className = 'text-[10px] text-amberAlert font-semibold';
+        } else {
+          thermalStatusEl.textContent = 'Janela Ideal (Cake Tins)';
+          thermalStatusEl.className = 'text-[10px] text-emerald-400';
+        }
+      }
+
+      paceBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          paceBtns.forEach((b) => {
+            b.className = 'pace-btn py-2 px-2 rounded-lg text-[11px] font-mono font-semibold border border-panelBorder bg-panel text-gray-400 hover:text-white transition';
+          });
+          btn.className = 'pace-btn active py-2 px-2 rounded-lg text-[11px] font-mono font-semibold border border-telemetryCyan bg-telemetryCyan/15 text-white transition';
+          currentPace = btn.getAttribute('data-pace');
+          recalculateStint();
+        });
+      });
+
+      fuelSlider.addEventListener('input', recalculateStint);
+      tempSlider.addEventListener('input', recalculateStint);
+      recalculateStint();
+    }
+
+    // CONTROLE DE NAVEGAÇÃO DAS ABAS
+    function setupTabs() {
+      const tabBtns = document.querySelectorAll('.tab-btn');
+      const tabPanels = document.querySelectorAll('.tab-panel');
+
+      tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-tab');
+
+          tabBtns.forEach((b) => {
+            b.classList.remove('active', 'border-boschRed', 'bg-panel', 'text-white');
+            b.classList.add('border-transparent', 'text-gray-400');
+          });
+          btn.classList.add('active', 'border-boschRed', 'bg-panel', 'text-white');
+          btn.classList.remove('border-transparent', 'text-gray-400');
+
+          tabPanels.forEach((p) => {
+            if (p.id === target) {
+              p.classList.remove('hidden');
+            } else {
+              p.classList.add('hidden');
+            }
+          });
+
+          Object.values(charts).forEach((c) => {
+            if (c) c.resize();
+          });
+        });
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initAllCharts();
+      setupTabs();
+      setupWeatherToggle();
+      setupAeroAndCan();
+      setupStintSimulator();
+    });
+  </script>
+</body>
+</html>
